@@ -2,55 +2,51 @@ import os
 
 
 def solve(g, s, e, W):
-    # g: bytearray, 0 = open, 3 = wall; 1 = visited from S, 2 = visited from E
-    g[s] = 1
-    g[e] = 2
+    # ga: walls + cells seen from S; gb: walls + cells seen from E (nonzero = blocked).
+    ga = g
+    gb = bytearray(g)
+    ga[s] = 1
+    gb[e] = 1
     fa = [s]
     fb = [e]
     da = db = 0
+    # a meeting at levels (da, db) implies a real path of length da+db+1 >= Manhattan(S, E),
+    # so the meeting check can be skipped while da+db+1 is below that bound.
+    rs, cs = divmod(s, W)
+    re_, ce = divmod(e, W)
+    man = abs(rs - re_) + abs(cs - ce)
     while fa and fb:
         if len(fa) <= len(fb):
-            mark = 1
-            other = 2
             cur = fa
-            d = da
+            gm = ga
+            go = gb
         else:
-            mark = 2
-            other = 1
             cur = fb
-            d = db
+            gm = gb
+            go = ga
         nxt = []
         ap = nxt.append
         for p in cur:
             n = p + 1
-            v = g[n]
-            if v == 0:
-                g[n] = mark
+            if not gm[n]:
+                gm[n] = 1
                 ap(n)
-            elif v == other:
-                return da + db + 1
             n = p - 1
-            v = g[n]
-            if v == 0:
-                g[n] = mark
+            if not gm[n]:
+                gm[n] = 1
                 ap(n)
-            elif v == other:
-                return da + db + 1
             n = p + W
-            v = g[n]
-            if v == 0:
-                g[n] = mark
+            if not gm[n]:
+                gm[n] = 1
                 ap(n)
-            elif v == other:
-                return da + db + 1
             n = p - W
-            v = g[n]
-            if v == 0:
-                g[n] = mark
+            if not gm[n]:
+                gm[n] = 1
                 ap(n)
-            elif v == other:
-                return da + db + 1
-        if mark == 1:
+        # new level cells are open, so nonzero in the other grid means that side saw it
+        if da + db + 1 >= man and any(map(go.__getitem__, nxt)):
+            return da + db + 1
+        if cur is fa:
             fa = nxt
             da += 1
         else:
